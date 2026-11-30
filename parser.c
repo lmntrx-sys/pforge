@@ -43,9 +43,35 @@ static Token expect(Parser *parser, const TokenType expected_token) {
     exit(1);
 }
 
-void parse_field_definition(struct Parser parser) {
-    // expect token identifier i.e u16, u8, u32
-    expect(parser, TOK_IDENT);
+/*
+ * reference the table in ref_table.h which even provides the
+ * C types for the emiters.
+ */
+static Type_ref_entry* find_type_def(const TokenType type_name) {
+
+    for (int i = 0; i < TYPE_TABLE_SIZE; i++) {
+        if (type_table[i].type_name ==  type_name) {
+            return &type_table[i];
+        }
+    }
+    return NULL;
+}
+
+/*
+ * expect the order of identifiers as specified in the reference table
+ * (ref_table.c).
+ * follows the wireshark dump style
+ */
+static Token *expect_ordered_ident(Parser *parser) {
+
+}
+
+/* Satisfies the language rule
+* field_definition  ::= type_spec IDENTIFIER ('=' value)? ';'
+*type_spec         ::= base_type ('[' integer_literal ']')?
+*base_type         ::= IDENTIFIER  (* e.g., u8, u16be, u32be, u16le *)
+*/
+static void field_def(Parser *parser) {
 
     // optional array bounds e.g [8]
     int array_size = 1;
