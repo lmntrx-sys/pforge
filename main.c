@@ -2,6 +2,7 @@
 #include "common.h"
 #include "lexer.h"
 #include "Token.h"
+#include "parser.h"
 
 static char* readFile(const char* path) {
     //  Open the file in binary mode
@@ -50,6 +51,8 @@ int main() {
         tok = lexerNextToken(source, &line, &pos);
         token_print(&tok);
         token_free(&tok);
+
+
 
     } while (tok.type != TOK_EOF && tok.type != TOK_ERROR);
     

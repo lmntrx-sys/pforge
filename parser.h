@@ -10,5 +10,5 @@ typedef struct  {
     int token_count;    /* number of tokens */
 } Parser;
 
-
+static void parse(Parser *parser);
 #endif //PFORGE_PARSER_H
