@@ -19,6 +19,9 @@ typedef struct {
     const char* ctype;
 } Type_ref_entry;
 
+
+extern const char *const EXPECTED_IDENT_ORDER[];
+
 extern Type_ref_entry type_table[];
 extern const int TYPE_TABLE_SIZE;
 #endif //PFORGE_CHUNK_H
