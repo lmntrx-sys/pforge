@@ -3,6 +3,13 @@
 #include "common.h"
 #include "memory.h"
 
+/*
+ *  We use areana allocation method to improve
+ *  cache locality and performance in general.
+ *  This will also be of much benefit when it comes to
+ *  building the emmiters of the hex dumps.
+ */
+
 int* arena_alloc(Arena* arena, size_t size){
     if (arena->offset + size > arena->capacity) {
         /* Insufficient memory for allocation */
@@ -18,12 +25,14 @@ int* arena_alloc(Arena* arena, size_t size){
         arena->capacity = new_capacity;
 
     }
+    /* return the resulting arena pointer */
     int* ptr = (int*)(arena->buffer + arena->offset);
     arena->offset += size;
     return ptr;
 
 }
 
+// initialize the arena
 int* arena_init(Arena* arena, size_t initial_capacity) {
     arena->buffer = malloc(initial_capacity);
     if (!arena->buffer) {
