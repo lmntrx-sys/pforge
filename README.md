@@ -111,6 +111,25 @@ comment           ::= '//' [^\n]*
 NOTE: This representation covers most part of the grammaar and semantic rules of the 
 language but there are still a few gaps that need to be closed, and a few decisions to 
 be made on who will handle what parts ogf the grammar e.g 
+
 ```ip_literal        ::= [0-9]{1,3} '.' [0-9]{1,3} '.' [0-9]{1,3} '.' [0-9]{1,3}```
+
 This allows an IP address to look like ```999.999.99.999``` which does not make any sense.
+
+## Motivation
+
+This program started as a learning path in building a minimal interpreter for network packet
+fields. 
+
+This application will try and solve a problem of generating network packet formats, most 
+especially for fuzzing purposes. Imagine a researcher writing a .pf file for a DNS query
+could then ask pforge to generate 10,000 variants with boundary values, truncated fields, 
+overlong strings, and integer edge cases.
+
+Of course this imaginery situation rests on different network packet switching technologies.
+
+The project now rests on completion of the parser the followed by the emitters, the project will
+not try to compete with other applications that try to solve this problem, instead the project
+will pick a specific niche: The niche is small and readable, and it generates artifacts for other tools.
+
 Please IF YOU SPOT A WEAKNESS IN THE CODE AND INT THE IMPLEMENTATION OF THE RULES, I'LL BE HAPPY TO CORRECT.
