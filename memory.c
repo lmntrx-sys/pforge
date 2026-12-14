@@ -4,7 +4,7 @@
 #include "memory.h"
 
 /*
- *  We use areana allocation method to improve
+ *  We use arena allocation method to improve
  *  cache locality and performance in general.
  *  This will also be of much benefit when it comes to
  *  building the emmiters of the hex dumps.
