@@ -68,54 +68,46 @@ static Token *expect_ordered_ident(Parser *parser) {
 
 /* Satisfies the language rule
 * field_definition  ::= type_spec IDENTIFIER ('=' value)? ';'
-*type_spec         ::= base_type ('[' integer_literal ']')?
-*base_type         ::= IDENTIFIER  (* e.g., u8, u16be, u32be, u16le *)
+* type_spec         ::= base_type ('[' integer_literal ']')?
+* base_type         ::= IDENTIFIER  (* e.g., u8, u16be, u32be, u16le *)
 */
 static void field_def(Parser *parser) {
 
-    // optional array bounds e.g [8]
-    int array_size = 1;
-    if (peek(parser).type == TOK_LBRACKET){
-        advance(parser);
-        Token size_tok = expect(parser, TOK_DEC_LIT);
-        array_size = string_to_int(size_tok.value);
-        expect(parser, TOK_RBRACKET);
+    /* error message */
+    int line = parser->token->line;
+    Token token = *parser->token;
+
+    if (parser->token->type == TOK_U8) {
+        find_type_def(parser->token->type);
+    } else if ( parser->token->type == TOK_U16BE) {
+        find_type_def(parser->token->type);
+    } else if (parser->token->type == TOK_U16LE) {
+        find_type_def(parser->token->type);
+    } else if (parser->token->type == TOK_U32LE) {
+        find_type_def(parser->token->type);
+    } else if (parser->token->type == TOK_U32BE) {
+        find_type_def(parser->token->type);
+    } else {
+        parser_error(parser->token, "Unexpected identifier: ");
+        exit(1);
     }
 
-    // e.g proto_addr_len
+    /*type_spec ::= base_type ('[' integer_literal ']')?*/
+    uint64_t array_size = 1;
+    if (peek(parser)->type == TOK_LBRACKET) {     /*[*/
+        advance(parser);
+        const Token token_size = expect(parser, TOK_DEC_LIT); /* e.g 6*/
+        array_size = token_size.value.number;
+        expect(parser, TOK_RBRACKET);     /*]*/
+    }
+
     Token field_name = expect(parser, TOK_IDENT);
 
-    if (peek(parser).type == TOK_EQUALS){
-        advance(parser);
-        Token token_value = advance(parser);
-        store_field_value(field_name, token_value);
-    }
-
-    expect(parser, TOK_SEMICOLON);
 }
 
-
-static Token parse_packet_definition(const struct Parser parser) {
-    expect(parser, TOK_PACKET);
-
-    // Expect packet name identifier
-    Token name_token = expect(parser, TOK_IDENT);
-    initialize_new_packet_ast(name_token.value);
-
-    expect(parser, TOK_LBRACE); // {
-
-    // Parse field until closing bracket
-    while (peek(parser).type != TOK_RBRACE && (!is_at_end(parser))) {
-        parse_field_definition(parser);
-
-    }
-    expect(parser, TOK_RBRACE); // }
-}
-
-
-void parse(struct Parser parser) {
+static void parse(Parser *parser) {
     while (!is_at_end(parser)) {
-        parse_packet_definition(parser);
+        field_def(parser);
     }
 }
 
