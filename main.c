@@ -3,6 +3,7 @@
 #include "lexer.h"
 #include "Token.h"
 #include "parser.h"
+#include "memory.h"
 
 static char* readFile(const char* path) {
     //  Open the file in binary mode
@@ -43,18 +44,65 @@ int main() {
 
     int line = 1;
     int pos = 0;
-    Token tok;
+    /* Initialize the token array with an initial capacity of 64 tokens. */
+    size_t capacity = 64;
+    size_t count = 0;
+    Token *tokens = arena_init(&(Arena){0}, capacity * sizeof(*tokens));
+    if (tokens == NULL) {
+        fprintf(stderr, "Not enough memory.\n");
+        free(source);
+        exit(74);
+    }
+    /*
+    * Tokenization loop: repeatedly call lexerNextToken to get the next token from the source code.
+    * If the token is TOK_EOF or TOK_ERROR, break the loop.
+    * If the token array is full, double its capacity and reallocate memory for it.
+    * Print each token using token_print for debugging purposes.
+    * After tokenization, create a Parser struct and call parse to process the tokens.
+    * Finally, free all allocated memory for tokens and source code.
+    */
+    for (;;) {
+        if (count == capacity) {
+            /* Check for potential overflow before doubling capacity */
+            if (capacity > (size_t)-1 / 2 / sizeof(*tokens)) {
+                fprintf(stderr, "Too many tokens.\n");
+                arena_reset(tokens);
+                free(source);
+                exit(74);
+            }
+            capacity *= 2;
+            Token *expanded = arena_alloc(tokens, capacity * sizeof(*tokens));
+            if (expanded == NULL) {
+                fprintf(stderr, "Not enough memory.\n");
+                arena_reset(tokens);
+                free(source);
+                exit(74);
+            }
+            tokens = expanded;
+        }
 
-    // lex every token until EOF
-    do
-    {
-        tok = lexerNextToken(source, &line, &pos);
-        token_print(&tok);
-        token_free(&tok);
+        /* Get the next token from the lexer */
+        tokens[count] = lexerNextToken(source, &line, &pos);
+        token_print(&tokens[count]);
+        count++;
+        if (tokens[count - 1].type == TOK_EOF ||
+            tokens[count - 1].type == TOK_ERROR) {
+            break;
+        }
+    }
 
+    /* Create a Parser struct and initialize it with the token array, current index, and token count. */
+    Parser parser = {
+        .token = tokens,
+        .curr_ind = 0,
+        .token_count = (int)count,
+    };
+    parse(&parser);
 
-
-    } while (tok.type != TOK_EOF && tok.type != TOK_ERROR);
+    for (size_t i = 0; i < count; i++) {
+        token_free(&tokens[i]);
+    }
+    free(tokens);
     
     free(source);
     return 0;
