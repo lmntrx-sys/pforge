@@ -1,37 +1,51 @@
 #include "common.h"
 #include "Token.h"
 #include "parser.h"
-#include <math.h>
 #include "ref_table.h"
 #include <stdlib.h>
 #include <string.h>
 
 // current token
 static Token *peek(const Parser *parser) {
+    if (parser == NULL || parser->token == NULL || parser->token_count <= 0) {
+        return NULL;
+    }
+    if (parser->curr_ind < 0) {
+        return &parser->token[0];
+    }
     if (parser->curr_ind >= parser->token_count) {
-        return &parser->token[parser->curr_ind-1];
+        return &parser->token[parser->token_count - 1];
     }
     return &parser->token[parser->curr_ind];
 }
 
 // TOK_EOF found
 static bool is_at_end(const Parser *parser) {
-    return peek(parser)->type == TOK_EOF;
+    const Token *token = peek(parser);
+    return token == NULL || token->type == TOK_EOF;
 }
 
 // produce next token
 static Token advance(Parser *parser) {
-    if (!is_at_end(parser)) {
+    const Token *token = peek(parser);
+    if (token != NULL && token->type != TOK_EOF &&
+        parser->curr_ind < parser->token_count) {
         ++parser->curr_ind;
     }
-    return parser->token[parser->curr_ind-1];
+    if (parser->curr_ind > 0) {
+        return parser->token[parser->curr_ind - 1];
+    }
+    return (Token){0};
 }
 
-// error handling: provides line and approximate area
+// error handling: provides appropriate line and approximate area
 static void parser_error(const Token *token, const char *message) {
     fprintf(stderr, "\033[1;31merror:\033[0m%s\n", message);
-    fprintf(stderr, "-->at line %d, column %d\n",
-            token->line, token->column);
+    if (token != NULL) {
+        fprintf(stderr, "-->at line %d\n", token->line);
+    } else {
+        fprintf(stderr, "-->before parsing begins\n");
+    }
     exit(EXIT_FAILURE);
 }
 
@@ -76,9 +90,9 @@ static Token expect_ordered_ident(Parser *parser, int *seq_index) {
         const char *expected_name = EXPECTED_IDENT_ORDER[*seq_index];
         if (strcmp(token->value.string, expected_name) != 0) {
             fprintf(stderr,
-                    "error: unexpected identifier '%s' at line %d, col %d; "
+                    "error: unexpected identifier '%s' at line %d; "
                     "expected '%s' next in sequence\n",
-                    token->value.string, token->line, token->column, expected_name);
+                    token->value.string, token->line, expected_name);
             exit(EXIT_FAILURE);
         }
         (*seq_index)++;
@@ -91,31 +105,29 @@ static Token expect_ordered_ident(Parser *parser, int *seq_index) {
 * type_spec         ::= base_type ('[' integer_literal ']')?
 * base_type         ::= IDENTIFIER  (* e.g., u8, u16be, u32be, u16le *)
 */
-static void field_def(Parser *parser) {
+void field_def(Parser *parser) {
 
     static int seq_index = 0;
 
-    if (parser->token->type == TOK_U8) {
-        find_type_def(parser->token->type);
-    } else if ( parser->token->type == TOK_U16BE) {
-        find_type_def(parser->token->type);
-    } else if (parser->token->type == TOK_U16LE) {
-        find_type_def(parser->token->type);
-    } else if (parser->token->type == TOK_U32LE) {
-        find_type_def(parser->token->type);
-    } else if (parser->token->type == TOK_U32BE) {
-        find_type_def(parser->token->type);
+    if (peek(parser)->type == TOK_U8) {
+        find_type_def(advance(parser).type);
+    } else if ( peek(parser)->type == TOK_U16BE) {
+        find_type_def(advance(parser).type);
+    } else if (peek(parser)->type == TOK_U16LE) {
+        find_type_def(advance(parser).type);
+    } else if (peek(parser)->type == TOK_U32LE) {
+        find_type_def(advance(parser).type);
+    } else if (peek(parser)->type == TOK_U32BE) {
+        find_type_def(advance(parser).type);
     } else {
-        parser_error(parser->token, "Unexpected identifier: ");
+        parser_error(peek(parser), "Unexpected identifier: ");
         exit(1);
     }
 
     /*type_spec ::= base_type ('[' integer_literal ']')?*/
-    uint64_t array_size = 1;
     if (peek(parser)->type == TOK_LBRACKET) {     /*[*/
         advance(parser);
-        const Token token_size = expect(parser, TOK_DEC_LIT); /* e.g 6*/
-        array_size = token_size.value.number;
+        expect(parser, TOK_DEC_LIT); /* e.g 6*/
         expect(parser, TOK_RBRACKET);     /*]*/
     }
 
@@ -138,11 +150,28 @@ static void field_def(Parser *parser) {
             exit(1);
         }
     }
+
+    expect(parser, TOK_SEMICOLON); /*;*/
 }
 
-static void parse(Parser *parser) {
+void parse(Parser *parser) {
     while (!is_at_end(parser)) {
-        field_def(parser);
+        if (peek(parser)->type == TOK_PACKET){
+            advance(parser);/*packet*/
+            expect(parser, TOK_IDENT); /* packet name */
+            expect(parser, TOK_LBRACE);
+
+            while (peek(parser)->type != TOK_RBRACE && !is_at_end(parser)){
+                field_def(parser);
+            }
+
+            expect(parser, TOK_RBRACE);
+        } else {
+            parser_error(peek(parser), "Expected 'packet' keyword: ");
+            exit(EXIT_FAILURE);
+        }
     }
+
+
 }
 
