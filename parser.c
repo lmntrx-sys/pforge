@@ -1,8 +1,10 @@
 #include "common.h"
 #include "Token.h"
 #include "parser.h"
-
+#include <math.h>
+#include "ref_table.h"
 #include <stdlib.h>
+#include <string.h>
 
 // current token
 static Token *peek(const Parser *parser) {
@@ -25,6 +27,7 @@ static Token advance(Parser *parser) {
     return parser->token[parser->curr_ind-1];
 }
 
+// error handling: provides line and approximate area
 static void parser_error(const Token *token, const char *message) {
     fprintf(stderr, "\033[1;31merror:\033[0m%s\n", message);
     fprintf(stderr, "-->at line %d, column %d\n",
@@ -38,8 +41,7 @@ static Token expect(Parser *parser, const TokenType expected_token) {
     if (token->type == expected_token) {
         return advance(parser);
     }
-    int line = token->line;
-    fprintf(stderr, "Wrong token %d", line);
+    parser_error(token, "unexpected token: ");
     exit(1);
 }
 
@@ -62,8 +64,26 @@ static Type_ref_entry* find_type_def(const TokenType type_name) {
  * (ref_table.c).
  * follows the wireshark dump style
  */
-static Token *expect_ordered_ident(Parser *parser) {
+static Token expect_ordered_ident(Parser *parser, int *seq_index) {
+    Token *token = peek(parser);
 
+    if (token->type != TOK_IDENT) {
+        expect(parser, TOK_IDENT);
+        exit(EXIT_FAILURE);
+    }
+
+    if (*seq_index < (int) EXPECTED_IDENT_ORDER) {
+        const char *expected_name = EXPECTED_IDENT_ORDER[*seq_index];
+        if (strcmp(token->value.string, expected_name) != 0) {
+            fprintf(stderr,
+                    "error: unexpected identifier '%p' at line %d, col %d; "
+                    "expected '%s' next in sequence\n",
+                    &token->value, token->line, token->column, expected_name);
+            exit(EXIT_FAILURE);
+        }
+        (*seq_index)++;
+    }
+    return advance(parser);
 }
 
 /* Satisfies the language rule
