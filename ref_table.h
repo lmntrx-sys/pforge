@@ -21,6 +21,7 @@ typedef struct {
 
 
 extern const char *const EXPECTED_IDENT_ORDER[];
+extern const int EXPECTED_IDENT_COUNT;
 
 extern Type_ref_entry type_table[];
 extern const int TYPE_TABLE_SIZE;

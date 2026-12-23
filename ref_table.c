@@ -41,7 +41,6 @@ const char *const EXPECTED_IDENT_ORDER[] = {
  * features brought by new packet field produce new lexical tokens
  */
 
-#define EXPECTED_IDENT_COUNT \
-    (sizeof(EXPECTED_IDENT_ORDER) / sizeof(EXPECTED_IDENT_ORDER[0]))
-
 const int TYPE_TABLE_SIZE =sizeof(type_table) / sizeof(type_table[0]);
+const int EXPECTED_IDENT_COUNT =
+    sizeof(EXPECTED_IDENT_ORDER) / sizeof(EXPECTED_IDENT_ORDER[0]);
