@@ -3,6 +3,7 @@
 #include "common.h"
 #include "memory.h"
 
+
 /*
  *  We use arena allocation method to improve
  *  cache locality and performance in general.
@@ -25,14 +26,12 @@ int* arena_alloc(Arena* arena, size_t size){
         arena->capacity = new_capacity;
 
     }
-    /* return the resulting arena pointer */
     int* ptr = (int*)(arena->buffer + arena->offset);
     arena->offset += size;
     return ptr;
 
 }
 
-// initialize the arena
 int* arena_init(Arena* arena, size_t initial_capacity) {
     arena->buffer = malloc(initial_capacity);
     if (!arena->buffer) {
@@ -43,4 +42,8 @@ int* arena_init(Arena* arena, size_t initial_capacity) {
     arena->offset = 0;
     arena->capacity = initial_capacity;
     return (int*)arena->buffer;
+}
+
+void arena_reset(Arena* arena){
+    free(arena);
 }

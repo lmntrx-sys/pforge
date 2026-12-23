@@ -93,9 +93,7 @@ static Token expect_ordered_ident(Parser *parser, int *seq_index) {
 */
 static void field_def(Parser *parser) {
 
-    /* error message */
-    int line = parser->token->line;
-    Token token = *parser->token;
+    
 
     if (parser->token->type == TOK_U8) {
         find_type_def(parser->token->type);
