@@ -12,4 +12,5 @@ typedef struct {
 
 int* arena_init(Arena* arena, size_t initial_capacity);
 int* arena_alloc(Arena* arena, size_t size);
+int* arena_reset(Arena* arena);
 #endif //PFORGE_MEMORY_H
