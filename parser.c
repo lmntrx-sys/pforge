@@ -16,7 +16,7 @@ static Token *peek(const Parser *parser) {
 
 // TOK_EOF found
 static bool is_at_end(const Parser *parser) {
-    return parser->token->type == TOK_EOF;
+    return peek(parser)->type == TOK_EOF;
 }
 
 // produce next token
@@ -72,13 +72,13 @@ static Token expect_ordered_ident(Parser *parser, int *seq_index) {
         exit(EXIT_FAILURE);
     }
 
-    if (*seq_index < (int) EXPECTED_IDENT_ORDER) {
+    if (*seq_index < EXPECTED_IDENT_COUNT) {
         const char *expected_name = EXPECTED_IDENT_ORDER[*seq_index];
         if (strcmp(token->value.string, expected_name) != 0) {
             fprintf(stderr,
-                    "error: unexpected identifier '%p' at line %d, col %d; "
+                    "error: unexpected identifier '%s' at line %d, col %d; "
                     "expected '%s' next in sequence\n",
-                    &token->value, token->line, token->column, expected_name);
+                    token->value.string, token->line, token->column, expected_name);
             exit(EXIT_FAILURE);
         }
         (*seq_index)++;
@@ -93,7 +93,7 @@ static Token expect_ordered_ident(Parser *parser, int *seq_index) {
 */
 static void field_def(Parser *parser) {
 
-    
+    static int seq_index = 0;
 
     if (parser->token->type == TOK_U8) {
         find_type_def(parser->token->type);
@@ -119,8 +119,25 @@ static void field_def(Parser *parser) {
         expect(parser, TOK_RBRACKET);     /*]*/
     }
 
-    Token field_name = expect(parser, TOK_IDENT);
+    expect_ordered_ident(parser, &seq_index); /*identifier*/
 
+    /* expect the value assignment if it exists */
+    if (peek(parser)->type == TOK_EQUALS) {
+        advance(parser); /*=*/
+        Token *value_token = peek(parser);
+        if (value_token->type == TOK_DEC_LIT || value_token->type == TOK_HEX_LIT) {
+            advance(parser);
+        } else if (value_token->type == TOK_STRING_LIT) {
+            advance(parser);
+        } else if (value_token->type == TOK_MAC_LIT) {
+            advance(parser);
+        } else if (value_token->type == TOK_IP_LIT) {
+            advance(parser);
+        } else {
+            parser_error(value_token, "Unexpected value type: ");
+            exit(1);
+        }
+    }
 }
 
 static void parse(Parser *parser) {
