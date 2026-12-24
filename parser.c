@@ -39,7 +39,11 @@ static Token advance(Parser *parser) {
 }
 
 // error handling: provides appropriate line and approximate area
-static void parser_error(const Token *token, const char *message) {
+static void parser_error(const Token *token, const char *message, const char *token_arg) {
+    if (token_arg == NULL) {
+        /* fallback to token */
+        token_arg = token->value.string;
+    }
     fprintf(stderr, "\033[1;31merror:\033[0m%s\n", message);
     if (token != NULL) {
         fprintf(stderr, "-->at line %d\n", token->line);
@@ -55,7 +59,7 @@ static Token expect(Parser *parser, const TokenType expected_token) {
     if (token->type == expected_token) {
         return advance(parser);
     }
-    parser_error(token, "unexpected token: ");
+    parser_error(token, "unexpected token: expected %s", token->value.string);
     exit(1);
 }
 
@@ -120,7 +124,7 @@ void field_def(Parser *parser) {
     } else if (peek(parser)->type == TOK_U32BE) {
         find_type_def(advance(parser).type);
     } else {
-        parser_error(peek(parser), "Unexpected identifier: ");
+        parser_error(peek(parser), "Unexpected identifier expected: %s", peek(parser)->value.string);
         exit(1);
     }
 
@@ -146,7 +150,7 @@ void field_def(Parser *parser) {
         } else if (value_token->type == TOK_IP_LIT) {
             advance(parser);
         } else {
-            parser_error(value_token, "Unexpected value type: ");
+            parser_error(value_token, "Unexpected value type expected: %s", value_token->value.string);
             exit(1);
         }
     }
@@ -167,7 +171,7 @@ void parse(Parser *parser) {
 
             expect(parser, TOK_RBRACE);
         } else {
-            parser_error(peek(parser), "Expected 'packet' keyword: ");
+            parser_error(peek(parser), "Expected 'packet' keyword: %s", peek(parser)->value.string);
             exit(EXIT_FAILURE);
         }
     }
