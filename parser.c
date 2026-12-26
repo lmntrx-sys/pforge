@@ -5,6 +5,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+/*
+ * in its current state, the parser is a recursive descent parser that
+ * parses the tokens produced by the lexer into an AST.
+ * The parser is designed to be simple and easy to understand, but it is not
+ * very efficient yet.
+ * It currently does not handle errors gracefully, and it does not return 
+ * AST nodes, but rather just prints errors and exits the program.
+ * 
+*/
+
 // current token
 static Token *peek(const Parser *parser) {
     if (parser == NULL || parser->token == NULL || parser->token_count <= 0) {
@@ -171,7 +181,7 @@ void parse(Parser *parser) {
 
             expect(parser, TOK_RBRACE);
         } else {
-            parser_error(peek(parser), "Expected 'packet' keyword: %s", peek(parser)->value.string);
+            parser_error(peek(parser), "Expected 'packet' keyword: ", NULL);
             exit(EXIT_FAILURE);
         }
     }
