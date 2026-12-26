@@ -55,6 +55,18 @@ typedef struct {
     int column;
 }AstNode;
 
+typedef struct {
+    const char* name;      // Name of the packet or field
+    AstNode* fields;       // Pointer to the first field node
+    size_t field_count;    // Number of fields in the packet
+} Astacket;
+
+typedef struct {
+    AstNode* nodes;        // Pointer to the first AST node
+    size_t node_count;     // Number of AST nodes
+    Arena arena;           // Arena for memory management
+} Ast;
+
 void arena_init(Arena* arena, size_t initial_capacity);
 void* arena_alloc(Arena* arena, size_t size);
 void arena_reset(Arena* arena);
