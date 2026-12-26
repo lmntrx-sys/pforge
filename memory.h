@@ -12,11 +12,12 @@
 #include "Token.h"
 /* Use an arena to allocate memory */
 
-typedef struct {
-    unsigned char* buffer;  /* large memory chunk */
-    int *next_block;        /* next block pointer */
-    size_t offset;          /* current offset in chunk */
-    size_t capacity;        /* size of chunk */
+typedef struct Arena {
+    struct Arena *next;
+    size_t capacity;
+    size_t offset;
+    unsigned char buffer[];
+    
 } Arena;
 
 /*
@@ -67,7 +68,8 @@ typedef struct {
     Arena arena;           // Arena for memory management
 } Ast;
 
-void arena_init(Arena* arena, size_t initial_capacity);
-void* arena_alloc(Arena* arena, size_t size);
-void arena_reset(Arena* arena);
+void *arena_init(size_t capacity);
+void *arena_alloc(Arena **head, size_t size);
+void *arena_extend(Arena **head, size_t min_size);
+void arena_destroy(Arena **head);
 #endif //PFORGE_MEMORY_H
