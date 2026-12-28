@@ -132,4 +132,9 @@ The project now rests on completion of the parser the followed by the emitters, 
 not try to compete with other applications that try to solve this problem, instead the project
 will pick a specific niche: The niche is small and readable, and it generates artifacts for other tools.
 
+
+## Design choices
+
+![alt text](image.png)
+
 Please IF YOU SPOT A WEAKNESS IN THE CODE AND INT THE IMPLEMENTATION OF THE RULES, I'LL BE HAPPY TO CORRECT.
