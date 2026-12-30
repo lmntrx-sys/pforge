@@ -10,13 +10,14 @@
 
 #include "common.h"
 #include "Token.h"
+#include <stdalign.h>
 /* Use an arena to allocate memory */
 
 typedef struct Arena {
     struct Arena *next;
     size_t capacity;
     size_t offset;
-    unsigned char buffer[];
+    alignas(max_align_t) unsigned char buffer[];
     
 } Arena;
 
@@ -68,7 +69,7 @@ typedef struct {
     Arena arena;           // Arena for memory management
 } Ast;
 
-void *arena_init(size_t capacity);
+Arena *arena_init(size_t capacity);
 void *arena_alloc(Arena **head, size_t size);
 void *arena_extend(Arena **head, size_t min_size);
 void arena_destroy(Arena **head);

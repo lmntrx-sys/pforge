@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <stdalign.h>
 #include "Token.h"
 #include "common.h"
 #include "memory.h"
@@ -19,18 +20,15 @@
  */
 
 /* Takes the role of padding, if size is 13, it rounds it up to 16 for 64bit alignment*/
-/* TODO: add a check for value as it assumes that value is aalways lss than size*/
+/* TODO: add a check for value as it assumes that value is always less than size*/
 static size_t align_up(size_t value, size_t align){
     size_t mask = align - 1;
     return (value + mask) & ~mask;
 }
 
 
- void *arena_init(size_t capacity){
-    /*
-     * Still undefined behaviour, from the condition of if capacity is greater than capacity.
-     * TODO: add check for capacity > ARENA_DEFAULT_CAPACITY
-    */
+Arena *arena_init(size_t capacity){
+
     if (capacity < ARENA_DEFAULT_CAPACITY){
         capacity = ARENA_DEFAULT_CAPACITY;
     }
@@ -48,6 +46,12 @@ static size_t align_up(size_t value, size_t align){
 
  }
 
+
+/*
+ * Arena extends captures the last node's allocation size/capacity, which could 
+ * default back to the default capacity of the arena size (1024) and multiplies it by 2
+ * and then gives you a pointeer to the new memory sized block.
+*/
 void *arena_extend(Arena **head, size_t min_size) {
     size_t prev_cap = (*head) ? (*head)->capacity : ARENA_DEFAULT_CAPACITY;
     size_t new_cap = prev_cap * 2; /* double the size of the new block */
@@ -70,7 +74,11 @@ void *arena_extend(Arena **head, size_t min_size) {
     return block->buffer;
 }
 
-
+/*
+ * The arena_alloc function will check if the current offset + required size exceeds the capacity.
+ * If it does, it will allocate a new block with double the previous block's capacity and link it to
+ * the list of blocks. The function returns a pointer to the allocated memory.
+*/
 void *arena_alloc(Arena **head, size_t size) {
     if (*head == NULL) {
         *head = arena_init(ARENA_DEFAULT_CAPACITY);
@@ -89,7 +97,7 @@ void *arena_alloc(Arena **head, size_t size) {
     return ptr;
 }
 
-void arena_free_all(Arena **head) {
+void arena_destroy(Arena **head) {
     Arena *curr = *head;
     while (curr != NULL) {
         Arena *next = curr->next;
