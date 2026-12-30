@@ -27,6 +27,10 @@ static size_t align_up(size_t value, size_t align){
 
 
  void *arena_init(size_t capacity){
+    /*
+     * Still undefined behaviour, from the condition of if capacity is greater than capacity.
+     * TODO: add check for capacity > ARENA_DEFAULT_CAPACITY
+    */
     if (capacity < ARENA_DEFAULT_CAPACITY){
         capacity = ARENA_DEFAULT_CAPACITY;
     }
